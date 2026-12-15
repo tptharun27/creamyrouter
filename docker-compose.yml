@@ -1,0 +1,24 @@
+services:
+  creamy-router:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      - CREAMY_HOST=0.0.0.0
+      - CREAMY_PORT=8080
+      - OLLAMA_BASE_URL=http://ollama:11434
+    volumes:
+      - ./data:/app/data
+      - ./config:/app/config:ro
+    depends_on:
+      - ollama
+
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+
+volumes:
+  ollama_data:

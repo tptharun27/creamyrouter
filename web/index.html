@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CreamyRouter — Unified AI Router &amp; Agent Console</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">CR</div>
+        <div>
+          <div class="brand-name">CreamyRouter</div>
+          <div class="brand-sub">Multi-Provider AI Gateway</div>
+        </div>
+      </div>
+
+      <nav class="nav" aria-label="Primary navigation">
+        <button class="nav-item active" data-view="agent" type="button">
+          <span class="nav-dot"></span>
+          Agent AI Chat
+        </button>
+        <button class="nav-item" data-view="combos" type="button">
+          <span class="nav-dot"></span>
+          Combos &amp; Pipelines
+        </button>
+        <button class="nav-item" data-view="dashboard" type="button">
+          <span class="nav-dot"></span>
+          Router Telemetry
+        </button>
+        <button class="nav-item" data-view="security" type="button">
+          <span class="nav-dot"></span>
+          Security &amp; Clients
+        </button>
+        <button class="nav-item" data-view="config" type="button">
+          <span class="nav-dot"></span>
+          Providers &amp; Ollama
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="mini-status-card" id="sidebarOllamaCard">
+          <div class="mini-label">Ollama Router Manager</div>
+          <div class="mini-value" id="sidebarOllamaStatus">Checking...</div>
+        </div>
+        <div class="mini-status-card">
+          <div class="mini-label">Vault &amp; Gateway</div>
+          <div class="mini-value" id="sidebarVaultStatus">AES-256-GCM</div>
+          <code class="mini-code" id="sidebarEndpoint">http://127.0.0.1:8080/v1</code>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-title-group">
+          <h1 id="viewTitle">Agent AI Chat</h1>
+          <span class="topbar-badge" id="globalStrategyBadge">Strategy: smart</span>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-ghost" id="btnResetLockouts" type="button">Reset Lockouts</button>
+          <button class="btn btn-ghost" id="btnResetCircuits" type="button">Reset Circuits</button>
+          <button class="btn btn-ghost" id="btnClearCache" type="button">Clear Cache</button>
+          <button class="btn btn-primary" id="btnRefreshOverview" type="button">Refresh</button>
+        </div>
+      </header>
+
+      <div id="toastBanner" class="toast hidden" role="status" aria-live="polite"></div>
+
+      <!-- VIEW 1: AGENT AI CHAT -->
+      <section id="view-agent" class="view active">
+        <div class="agent-layout">
+          <div class="chat-panel card">
+            <div class="chat-toolbar">
+              <div class="control-group">
+                <label for="agentModelSelect">Target</label>
+                <select id="agentModelSelect">
+                  <option value="auto">auto (Smart Route)</option>
+                </select>
+              </div>
+              <div class="control-group">
+                <label for="agentStrategySelect">Strategy</label>
+                <select id="agentStrategySelect">
+                  <option value="">Default</option>
+                  <option value="smart">smart</option>
+                  <option value="lkgp">lkgp (sticky)</option>
+                  <option value="p2c">p2c (power of 2)</option>
+                  <option value="fastest">fastest (TTFT + latency)</option>
+                  <option value="resilient">resilient</option>
+                  <option value="cost_saver">cost_saver</option>
+                  <option value="expiry_first">expiry_first</option>
+                  <option value="context_optimized">context_optimized</option>
+                  <option value="weighted">weighted</option>
+                  <option value="strict_random">strict_random</option>
+                  <option value="least_connections">least_connections</option>
+                  <option value="least_used">least_used</option>
+                  <option value="fill_first">fill_first</option>
+                  <option value="round_robin">round_robin</option>
+                  <option value="random">random</option>
+                  <option value="fusion">fusion (panel + judge)</option>
+                  <option value="agentic_pipeline">agentic_pipeline (planner/exec)</option>
+                </select>
+              </div>
+              <label class="toggle-chip">
+                <input type="checkbox" id="chkEnableTools" checked />
+                <span>Tools</span>
+              </label>
+              <label class="toggle-chip">
+                <input type="checkbox" id="chkOllamaRouter" checked />
+                <span>Ollama</span>
+              </label>
+              <label class="toggle-chip">
+                <input type="checkbox" id="chkLocalFallback" checked />
+                <span>Local Fallback</span>
+              </label>
+              <label class="toggle-chip" title="Compress whitespace and duplicate prompt boilerplate">
+                <input type="checkbox" id="chkCompression" checked />
+                <span>Compression</span>
+              </label>
+              <label class="toggle-chip" title="Compact oversized tool outputs and trim context">
+                <input type="checkbox" id="chkCompaction" checked />
+                <span>Compaction</span>
+              </label>
+              <label class="toggle-chip" title="Stop repeating identical/failing tool loops">
+                <input type="checkbox" id="chkLoopGuard" checked />
+                <span>Loop Guard</span>
+              </label>
+              <label class="toggle-chip" title="Redact API keys &amp; emails before upstream send">
+                <input type="checkbox" id="chkGuardrails" />
+                <span>PII Guardrail</span>
+              </label>
+              <button class="btn btn-ghost btn-sm" id="btnNewSession" type="button">New Session</button>
+            </div>
+
+            <div class="chat-messages" id="chatMessages">
+              <div class="empty-chat">
+                <h2>CreamyAgent AI</h2>
+                <p>Local-first multi-provider agent with 3-layer resilience, Fusion panels, Loop Guard, Prompt Compression, Context Compaction, and persistent FTS memory.</p>
+                <div class="quick-prompts">
+                  <button class="prompt-pill" type="button" data-prompt="Run router_diagnostics and summarize which providers, budgets, lockouts, and combos are healthy right now.">Check provider health</button>
+                  <button class="prompt-pill" type="button" data-prompt="Calculate (1450 * 0.18) + (42 ^ 2) and show the steps.">Test calculator tool</button>
+                  <button class="prompt-pill" type="button" data-prompt="Write a concise Rust tokio mpsc worker pool example with graceful shutdown.">Test coding route</button>
+                </div>
+              </div>
+            </div>
+
+            <form class="chat-composer" id="chatForm">
+              <textarea
+                id="chatInput"
+                rows="2"
+                placeholder="Ask CreamyAgent anything... (Enter to send, Shift+Enter for newline)"
+              ></textarea>
+              <button class="btn btn-primary" id="btnSendChat" type="submit">Send</button>
+            </form>
+          </div>
+
+          <aside class="trace-panel card">
+            <div class="card-header">
+              <h2>Live Route &amp; Agent Trace</h2>
+              <span class="muted-text" id="traceSessionLabel">New session</span>
+            </div>
+            <div class="trace-body" id="traceList">
+              <div class="muted-empty">Send a message to inspect classification, model selection, 3-layer failover switches, compression/compaction savings, and tool executions.</div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- VIEW 2: COMBOS & AGENTIC PIPELINES -->
+      <section id="view-combos" class="view">
+        <div class="config-grid">
+          <div class="card config-card">
+            <div class="card-header">
+              <h2>Create / Update Combo or Pipeline</h2>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="comboName">Combo Name (called via <code>combo/&lt;name&gt;</code>)</label>
+                <input type="text" id="comboName" placeholder="e.g. fast-council" />
+              </div>
+              <div class="field">
+                <label for="comboStrategy">Combo Strategy</label>
+                <select id="comboStrategy">
+                  <option value="fusion">fusion (Parallel Panel + Anonymized Judge)</option>
+                  <option value="pipeline">pipeline (Sequential Multi-Step Chain)</option>
+                  <option value="agentic_pipeline">agentic_pipeline (Planner + Executor)</option>
+                  <option value="fill_first">fill_first (Ordered Fallback)</option>
+                  <option value="weighted">weighted (Weight-Biased Selection)</option>
+                  <option value="strict_random">strict_random (Shuffled Deck)</option>
+                  <option value="lkgp">lkgp (Last-Known-Good Sticky)</option>
+                  <option value="p2c">p2c (Power of 2 Choices)</option>
+                  <option value="least_connections">least_connections (Lowest In-Flight)</option>
+                  <option value="cost_saver">cost_saver (Cheapest First)</option>
+                  <option value="expiry_first">expiry_first (Expiring Quota First)</option>
+                  <option value="context_optimized">context_optimized (Largest Context)</option>
+                  <option value="round_robin">round_robin (Rotate Targets)</option>
+                </select>
+              </div>
+              <div class="field" style="grid-column: span 2;">
+                <label for="comboDesc">Description</label>
+                <input type="text" id="comboDesc" placeholder="What this combo optimizes for..." />
+              </div>
+              <div class="field" style="grid-column: span 2;">
+                <label for="comboSteps">Target Steps (one per line: <code>provider/model</code> or <code>provider/model | optional prompt</code>)</label>
+                <textarea id="comboSteps" rows="4" placeholder="auto/coding&#10;auto/fast"></textarea>
+              </div>
+              <div class="field" style="grid-column: span 2;">
+                <label for="comboJudge">Judge Model (for <code>fusion</code>; optional, defaults to <code>auto/reasoning</code>)</label>
+                <input type="text" id="comboJudge" placeholder="auto/reasoning" />
+              </div>
+            </div>
+            <div class="card-actions">
+              <button class="btn btn-primary" id="btnSaveCombo" type="button">Save Combo</button>
+            </div>
+          </div>
+
+          <div class="card config-card">
+            <div class="card-header">
+              <h2>Unified Protocols (OpenAI, Anthropic, Responses, A2A, MCP)</h2>
+            </div>
+            <p class="muted-text">All clients and agent orchestrators share one local gateway:</p>
+            <pre class="code-block">OpenAI Chat      : POST /v1/chat/completions
+OpenAI Responses : POST /v1/responses
+Anthropic Msg    : POST /v1/messages
+A2A Agent Card   : GET  /.well-known/agent.json
+A2A JSON-RPC     : POST /a2a
+MCP JSON-RPC     : POST /mcp</pre>
+            <p class="muted-text">Zero-config suffixes: <code>auto</code>, <code>auto/fast</code>, <code>auto/cheap</code>, <code>auto/coding:fast</code>, <code>auto/coding:free</code>, <code>auto/reasoning</code>, <code>auto/lkgp</code>, <code>auto/chaos</code>.</p>
+          </div>
+        </div>
+
+        <div class="section-header">
+          <h2>Saved Combos &amp; Agentic Pipelines</h2>
+          <span class="muted-text">Click "Use in Chat" to route through any combo immediately</span>
+        </div>
+        <div class="provider-grid" id="combosList"></div>
+
+        <div class="section-header">
+          <h2>Auto-Combo Candidate Pool Inspector</h2>
+          <div class="control-group">
+            <label for="candidateChannelSelect">Channel</label>
+            <select id="candidateChannelSelect">
+              <option value="auto">auto</option>
+              <option value="fast">auto/fast</option>
+              <option value="cheap">auto/cheap</option>
+              <option value="coding">auto/coding</option>
+              <option value="coding:fast">auto/coding:fast</option>
+              <option value="coding:free">auto/coding:free</option>
+              <option value="reasoning">auto/reasoning</option>
+              <option value="lkgp">auto/lkgp</option>
+            </select>
+            <button class="btn btn-ghost btn-sm" id="btnRefreshCandidates" type="button">Inspect</button>
+          </div>
+        </div>
+        <div class="card table-card">
+          <table class="logs-table">
+            <thead>
+              <tr>
+                <th>Provider / Model</th>
+                <th>Tier</th>
+                <th>Status</th>
+                <th>Score</th>
+                <th>EMA Latency</th>
+                <th>Cost / 1M</th>
+                <th>Context</th>
+              </tr>
+            </thead>
+            <tbody id="candidatesTableBody">
+              <tr><td colspan="7" class="muted-empty">Click Inspect to score live candidates.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW 3: DASHBOARD TELEMETRY -->
+      <section id="view-dashboard" class="view">
+        <div class="kpi-grid">
+          <div class="kpi-card card">
+            <div class="kpi-label">Configured Providers</div>
+            <div class="kpi-value" id="kpiProviders">0 / 0</div>
+          </div>
+          <div class="kpi-card card">
+            <div class="kpi-label">Healthy Circuits</div>
+            <div class="kpi-value" id="kpiHealthy">0</div>
+          </div>
+          <div class="kpi-card card">
+            <div class="kpi-label">Cache Hit Ratio</div>
+            <div class="kpi-value" id="kpiCache">0%</div>
+          </div>
+          <div class="kpi-card card">
+            <div class="kpi-label">Saved (Comp + Comp)</div>
+            <div class="kpi-value" id="kpiCompaction">0 chars</div>
+          </div>
+          <div class="kpi-card card">
+            <div class="kpi-label">Spend / Est. Savings</div>
+            <div class="kpi-value" id="kpiSpend">$0.00 / $0.00</div>
+          </div>
+          <div class="kpi-card card">
+            <div class="kpi-label">Ollama Router</div>
+            <div class="kpi-value" id="kpiOllama">Offline</div>
+          </div>
+        </div>
+
+        <div class="section-header">
+          <h2>Provider Health, TTFT &amp; 3-Layer Resilience</h2>
+          <span class="muted-text">Layer 1: Provider Circuit · Layer 2: Key Cooldown · Layer 3: Per-Model Lockout</span>
+        </div>
+        <div class="provider-grid" id="providerHealthGrid"></div>
+
+        <div class="section-header">
+          <h2>Recent Routing Decisions</h2>
+          <span class="muted-text">Last 100 requests across OpenAI, Anthropic, Responses, Combos, MCP, A2A &amp; Agent AI</span>
+        </div>
+        <div class="card table-card">
+          <table class="logs-table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Kind</th>
+                <th>Target</th>
+                <th>Routed To</th>
+                <th>TTFT / Total</th>
+                <th>Tokens / Cost</th>
+                <th>Status</th>
+                <th>Preview</th>
+              </tr>
+            </thead>
+            <tbody id="logsTableBody">
+              <tr><td colspan="8" class="muted-empty">No routed requests yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW 4: SECURITY & CLIENT CONFIG GENERATORS -->
+      <section id="view-security" class="view">
+        <div class="config-grid">
+          <div class="card config-card">
+            <div class="card-header">
+              <h2>Local-First Security &amp; Access Control</h2>
+            </div>
+            <div class="form-grid">
+              <div class="field checkboxes-row">
+                <label class="toggle-chip">
+                  <input type="checkbox" id="secEncryptVault" checked />
+                  <span>AES-256-GCM Key Vault</span>
+                </label>
+                <label class="toggle-chip">
+                  <input type="checkbox" id="secRequireVk" />
+                  <span>Require Virtual API Key</span>
+                </label>
+                <label class="toggle-chip">
+                  <input type="checkbox" id="secInjGuard" checked />
+                  <span>Prompt Injection Scan</span>
+                </label>
+                <label class="toggle-chip">
+                  <input type="checkbox" id="secBlockInj" />
+                  <span>Block on Injection</span>
+                </label>
+              </div>
+              <div class="field">
+                <label for="secIpAllow">IP Allowlist (comma-separated, blank = all)</label>
+                <input type="text" id="secIpAllow" placeholder="127.0.0.1, ::1" />
+              </div>
+              <div class="field">
+                <label for="secIpBlock">IP Blocklist (comma-separated)</label>
+                <input type="text" id="secIpBlock" placeholder="" />
+              </div>
+            </div>
+            <div class="card-actions">
+              <button class="btn btn-primary" id="btnSaveSecurity" type="button">Save Security Policy</button>
+            </div>
+          </div>
+
+          <div class="card config-card">
+            <div class="card-header">
+              <h2>Issue Virtual Client API Key</h2>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="vkName">Key Label</label>
+                <input type="text" id="vkName" placeholder="e.g. ide-client" />
+              </div>
+              <div class="field">
+                <label for="vkRpm">RPM Limit</label>
+                <input type="number" id="vkRpm" value="60" min="1" />
+              </div>
+              <div class="field">
+                <label for="vkBudget">Token Budget (optional)</label>
+                <input type="number" id="vkBudget" placeholder="e.g. 500000" />
+              </div>
+              <div class="field">
+                <label for="vkModels">Allowed Models (comma-separated, blank = *)</label>
+                <input type="text" id="vkModels" placeholder="auto, auto/coding" />
+              </div>
+            </div>
+            <div id="vkSecretBanner" class="toast ok hidden" style="margin: 0 16px 12px;"></div>
+            <div class="card-actions">
+              <button class="btn btn-primary" id="btnCreateVk" type="button">Issue Virtual Key</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-header">
+          <h2>Issued Virtual Keys</h2>
+          <span class="muted-text">Hashed with SHA-256 on disk; plaintext is shown only once upon creation</span>
+        </div>
+        <div class="card table-card">
+          <table class="logs-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Prefix</th>
+                <th>RPM</th>
+                <th>Requests</th>
+                <th>Tokens / Budget</th>
+                <th>Allowed Models</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="vkTableBody">
+              <tr><td colspan="7" class="muted-empty">No virtual keys issued.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="section-header">
+          <h2>One-Click Client Config Generators</h2>
+          <div class="topbar-actions">
+            <button class="btn btn-ghost btn-sm client-gen-btn" data-client="vscode" type="button">VS Code Copilot</button>
+            <button class="btn btn-ghost btn-sm client-gen-btn" data-client="cursor" type="button">Cursor</button>
+            <button class="btn btn-ghost btn-sm client-gen-btn" data-client="cline" type="button">Cline</button>
+            <button class="btn btn-ghost btn-sm client-gen-btn" data-client="aider" type="button">Aider</button>
+            <button class="btn btn-ghost btn-sm client-gen-btn" data-client="continue" type="button">Continue</button>
+            <button class="btn btn-primary btn-sm" id="btnCopyClientCfg" type="button">Copy Snippet</button>
+          </div>
+        </div>
+        <div class="card" style="padding: 14px;">
+          <pre class="code-block" id="clientConfigOutput" style="margin:0;">Select a coding tool above to generate its CreamyRouter configuration.</pre>
+        </div>
+      </section>
+
+      <!-- VIEW 5: PROVIDERS & OLLAMA CONFIG -->
+      <section id="view-config" class="view">
+        <div class="config-grid">
+          <div class="card config-card">
+            <div class="card-header">
+              <h2>Routing &amp; Local Ollama Manager</h2>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="cfgDefaultStrategy">Default Routing Strategy</label>
+                <select id="cfgDefaultStrategy">
+                  <option value="smart">smart (Task + Latency + Priority + Cost + LKGP)</option>
+                  <option value="lkgp">lkgp (Last-Known-Good Sticky)</option>
+                  <option value="p2c">p2c (Power of 2 Choices)</option>
+                  <option value="fastest">fastest (Lowest TTFT + EMA Latency)</option>
+                  <option value="resilient">resilient (Max Success Rate &amp; Headroom)</option>
+                  <option value="cost_saver">cost_saver (Lowest Cost / Free First)</option>
+                  <option value="expiry_first">expiry_first (Expiring Quota First)</option>
+                  <option value="context_optimized">context_optimized (Largest Context)</option>
+                  <option value="weighted">weighted (Priority/Weight Biased)</option>
+                  <option value="strict_random">strict_random (Shuffled Deck)</option>
+                  <option value="least_connections">least_connections (Lowest In-Flight)</option>
+                  <option value="least_used">least_used (Fewest Requests)</option>
+                  <option value="fill_first">fill_first (Stay Until Exhausted)</option>
+                  <option value="round_robin">round_robin (Balanced Rotation)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="cfgOllamaUrl">Ollama Base URL</label>
+                <input type="text" id="cfgOllamaUrl" placeholder="http://127.0.0.1:11434" />
+              </div>
+              <div class="field">
+                <label for="cfgOllamaRouterModel">Ollama Router Model (Mini)</label>
+                <input type="text" id="cfgOllamaRouterModel" placeholder="qwen2.5:0.5b" />
+              </div>
+              <div class="field">
+                <label for="cfgOllamaFallbackModel">Ollama Local Fallback Model</label>
+                <input type="text" id="cfgOllamaFallbackModel" placeholder="qwen2.5:0.5b" />
+              </div>
+              <div class="field">
+                <label for="cfgOllamaTimeout">Ollama Classifier Timeout (ms)</label>
+                <input type="number" id="cfgOllamaTimeout" min="300" max="15000" step="100" />
+              </div>
+              <div class="field checkboxes-row">
+                <label class="toggle-chip">
+                  <input type="checkbox" id="cfgOllamaEnabled" />
+                  <span>Enable Ollama Manager</span>
+                </label>
+                <label class="toggle-chip">
+                  <input type="checkbox" id="cfgOllamaAllowFallback" />
+                  <span>Allow Local Fallback</span>
+                </label>
+              </div>
+            </div>
+            <div class="card-actions">
+              <button class="btn btn-ghost" id="btnPullOllama" type="button">Pull Router Model in Ollama</button>
+              <button class="btn btn-primary" id="btnSaveAllConfig" type="button">Save &amp; Apply Config</button>
+            </div>
+          </div>
+
+          <div class="card config-card">
+            <div class="card-header">
+              <h2>API Quickstart</h2>
+            </div>
+            <p class="muted-text">Point any OpenAI, Anthropic, or Responses SDK client to CreamyRouter:</p>
+            <pre class="code-block">curl http://127.0.0.1:8080/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "auto/coding:fast",
+    "messages": [{"role": "user", "content": "Write a quicksort in Rust"}]
+  }'</pre>
+            <p class="muted-text">Supports <code>auto/*</code> suffixes, <code>combo/*</code> workflows, or explicit <code>&lt;provider_id&gt;/&lt;model_id&gt;</code> targets loaded from <code>config/router.toml</code> or <code>data/providers.local.toml</code>.</p>
+          </div>
+        </div>
+
+        <div class="section-header">
+          <h2>Configured Provider Credentials (Encrypted at Rest)</h2>
+          <span class="muted-text">Comma-separate multiple keys per provider for Layer-2 rotation &amp; sticky sessions</span>
+        </div>
+        <div class="provider-config-list" id="providerConfigList"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

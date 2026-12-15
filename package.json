@@ -1,0 +1,13 @@
+{
+  "name": "creamy-router",
+  "version": "1.0.1",
+  "description": "Local-first multi-provider AI router, protocol gateway, and ReAct Agent AI",
+  "bin": {
+    "creamy-router": "./bin/creamy-router.js"
+  },
+  "scripts": {
+    "start": "node ./bin/creamy-router.js"
+  },
+  "keywords": ["ai-router", "llm-gateway", "mcp", "a2a", "agent"],
+  "license": "MIT"
+}

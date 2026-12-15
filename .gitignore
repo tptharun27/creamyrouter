@@ -1,0 +1,24 @@
+# Environment & local secrets
+.env
+.env.*
+!.env.example
+
+# Rust build artifacts
+/target/
+*.rs.bk
+
+# Runtime state, encrypted vault & local provider catalogs
+/data/
+providers.local.toml
+secrets.enc
+master.key
+runtime_config.json
+virtual_keys.json
+usage_state.json
+memory_store.json
+cache_store.json
+
+# Logs & OS clutter
+*.log
+.DS_Store
+Thumbs.db

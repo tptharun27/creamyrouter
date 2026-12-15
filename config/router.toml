@@ -1,0 +1,109 @@
+[server]
+host = "127.0.0.1"
+port = 8080
+
+[routing]
+# Strategies: "smart", "fastest", "resilient", "cost_saver", "round_robin", "weighted",
+# "strict_random", "p2c", "least_connections", "least_used", "lkgp", "fill_first",
+# "context_optimized", "expiry_first", "fusion", "pipeline", "agentic_pipeline"
+default_strategy = "smart"
+max_failover_attempts = 4
+max_transient_retries = 1
+retry_backoff_ms = 350
+request_timeout_ms = 45000
+ema_alpha = 0.25
+
+[circuit_breaker]
+failure_threshold = 3
+cooldown_secs = 45
+rate_limit_cooldown_secs = 20
+model_lockout_secs = 90
+key_cooldown_secs = 25
+
+[cache]
+enabled = true
+max_entries = 256
+ttl_secs = 300
+max_temperature = 0.3
+semantic_threshold = 0.88
+
+[security]
+require_virtual_key = false
+encrypt_keys_at_rest = true
+enable_injection_guard = true
+block_on_injection = false
+ip_allowlist = []
+ip_blocklist = []
+
+[ollama_manager]
+enabled = true
+base_url = "http://127.0.0.1:11434"
+router_model = "qwen2.5:0.5b"
+fallback_model = "qwen2.5:0.5b"
+timeout_ms = 4500
+allow_local_fallback = true
+
+# --- Generic Provider Template (override locally via data/providers.local.toml or Web UI) ---
+
+[[providers]]
+id = "primary"
+name = "Primary OpenAI-Compatible Provider"
+kind = "openai_compatible"
+base_url = "https://api.example.com/v1"
+api_key_env = "PRIMARY_API_KEY"
+base_url_env = "PRIMARY_BASE_URL"
+enabled = true
+priority = 95
+rpm_limit = 30
+tpm_limit = 60000
+models = [
+  { id = "fast-model", tier = "fast", capabilities = ["chat", "tools", "fast"], context_window = 128000, cost_per_1m_tokens = 0.05 },
+  { id = "balanced-model", tier = "balanced", capabilities = ["chat", "coding", "reasoning", "tools"], context_window = 128000, cost_per_1m_tokens = 0.30 },
+  { id = "heavy-model", tier = "heavy", capabilities = ["reasoning", "coding", "tools"], context_window = 128000, cost_per_1m_tokens = 1.00 },
+]
+
+[[providers]]
+id = "secondary"
+name = "Secondary Provider"
+kind = "openai_compatible"
+base_url = ""
+api_key_env = "SECONDARY_API_KEY"
+base_url_env = "SECONDARY_BASE_URL"
+enabled = true
+priority = 88
+rpm_limit = 30
+tpm_limit = 60000
+models = [
+  { id = "secondary-fast", tier = "fast", capabilities = ["chat", "tools", "fast"], context_window = 128000, cost_per_1m_tokens = 0.0 },
+]
+
+# --- Built-in Multi-Model Combos & Agentic Pipelines ---
+
+[[combos]]
+name = "council-fusion"
+description = "Parallel multi-provider panel synthesized by an anonymized judge model"
+strategy = "fusion"
+min_panel = 2
+straggler_grace_ms = 6000
+steps = [
+  { target = "auto/coding" },
+  { target = "auto/fast" },
+]
+
+[[combos]]
+name = "planner-executor"
+description = "Planner/Executor agentic pipeline (reasoning planner + fast tool executor)"
+strategy = "agentic_pipeline"
+steps = [
+  { target = "auto/reasoning", prompt = "Plan cleanly and verify all tool outputs before giving a concise final answer." },
+  { target = "auto/fast", prompt = "Execute the requested tool calls accurately." },
+]
+
+[[combos]]
+name = "code-refine-pipe"
+description = "Two-stage sequential pipeline: fast draft -> deep security & quality polish"
+strategy = "pipeline"
+steps = [
+  { target = "auto/coding:fast", prompt = "Produce a clean, working initial implementation." },
+  { target = "auto/reasoning", prompt = "Review the code above for edge cases, bugs, and security issues, and output the refined final version." },
+]
